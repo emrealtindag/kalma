@@ -2,14 +2,16 @@
 
 spatial geometry, state estimation, slam, planning, control, and flight dynamics in python and header-only c++20.
 
-current status: `v1.2.0` | [documentation](./docs/index.md) | [roadmap](./ROADMAP.md) | [studies](./docs/studies.md)
+current status: `v1.3.0` | [documentation](./docs/index.md) | [roadmap](./ROADMAP.md) | [studies](./docs/studies.md)
 
-![sensor-in-the-loop autonomous flight](./assets/autonomous_flight.gif)
+![gazebo harmonic sitl](./assets/gazebo_harmonic_sitl.gif)
+
+![3d fpv hud simulator](./assets/fpv_hud_sim.gif)
 
 <table>
   <tr>
+    <td><img src="./assets/autonomous_flight.gif" alt="sensor-in-the-loop autonomous flight" /></td>
     <td><img src="./assets/lee_178_recovery.gif" alt="lee se3 178 deg recovery" /></td>
-    <td><img src="./assets/pose_graph_slam.gif" alt="3d pose graph loop closure" /></td>
   </tr>
 </table>
 
@@ -87,6 +89,7 @@ see [embedded and c++20 docs](./docs/embedded_and_cpp20.md) and [studies/benchma
 - `kalma.calculus`: `central_diff`, `jacobian`, `hessian`, `simpson`, `gauss_legendre`, `rk4_step`/`rk4_solve`, adaptive `rk45_solve`.
 - `kalma.prob`: `MultivariateGaussian`, `unscented_transform`.
 - `kalma.embedded`: `QuadXMixer`, `HexXMixer`, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, px4 ulog binary writer/parser, vibration fft.
+- `kalma.sim`: gazebo harmonic (sdformat 1.9) and urdf exporters, live `gz sim` sitl bridge (`run_gazebo_sitl`), px4 `.ulg` / qgroundcontrol mavlink v2 `.tlog` / `.ply` / `.obj` exporters, pure-python 3d chase + onboard pinhole fpv hud renderer, offline interactive html5 3d flight replay.
 - `cpp/include/kalma`: header-only no-malloc c++20 core (`mat.hpp`, `quaternion.hpp`, `so3.hpp`, `se3.hpp`, `rk4.hpp`, `pid.hpp`, `mixer.hpp`, `lee_se3.hpp`, `eskf.hpp`).
 
 ## test and regenerate assets
