@@ -31,9 +31,10 @@ flowchart TD
 - [estimation and slam](./estimation_and_slam.md)
 - [planning, control, and flight](./planning_control_flight.md)
 - [vision, 3d vision, and robotics](./vision_and_robotics.md)
+- [simulation, visualization, and ecosystem bridges](./simulation_and_bridges.md)
 - [embedded and c++20 core](./embedded_and_cpp20.md)
 - [quantitative studies](./studies.md)
 
 ## live preview
 
-![sensor-in-the-loop autonomous flight](../assets/autonomous_flight.gif)
+![gazebo harmonic sitl](../assets/gazebo_harmonic_sitl.gif)
