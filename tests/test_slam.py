@@ -5,7 +5,15 @@ import numpy as np
 from kalma.core import finite_diff_jacobian, is_spd
 from kalma.estimation import IMUNoiseModel
 from kalma.lie import SE2, SE3, SO3
-from kalma.slam import IMUPreintegrator, PoseGraph2D, PoseGraph3D
+from kalma.slam import (
+    BundleAdjustment,
+    IMUPreintegrator,
+    InertialFactorGraph,
+    NavNode,
+    PoseGraph2D,
+    PoseGraph3D,
+)
+from kalma.vision3d import PinholeCamera
 
 
 def test_imu_preintegration_noiseless_and_bias_jacobians() -> None:
@@ -145,3 +153,85 @@ def test_pose_graph_3d_loop_closure() -> None:
     assert result.converged
     assert rmse_after < 0.05 * rmse_before
     assert result.cost < 1e-10
+
+
+def test_bundle_adjustment_recovers_cameras_and_points(rng: np.random.Generator) -> None:
+    cam = PinholeCamera(fx=500.0, fy=500.0, cx=320.0, cy=240.0)
+    gt_cams = [
+        SE3.identity(),
+        SE3.from_rt(SO3.from_euler_zyx(0.05, -0.1, 0.05), [-0.6, 0.0, 0.1]),
+        SE3.from_rt(SO3.from_euler_zyx(-0.04, 0.12, -0.04), [0.6, 0.1, 0.0]),
+        SE3.from_rt(SO3.from_euler_zyx(0.06, 0.02, 0.08), [0.0, -0.5, 0.2]),
+    ]
+    gt_pts = np.column_stack([rng.uniform(-1.5, 1.5, 16), rng.uniform(-1.2, 1.2, 16), rng.uniform(4.0, 7.0, 16)])
+
+    ba = BundleAdjustment(cam)
+    for cid, pose in enumerate(gt_cams):
+        # fix first camera and second camera scale direction via fixed point below
+        init_pose = pose if cid == 0 else pose @ SE3.exp(rng.normal(0.0, 0.04, 6))
+        ba.add_camera(cid, init_pose, fixed=(cid == 0))
+    for pid, pt in enumerate(gt_pts):
+        init_pt = pt if pid == 0 else pt + rng.normal(0.0, 0.08, 3)
+        ba.add_point(pid, init_pt, fixed=(pid == 0))
+    for cid, pose in enumerate(gt_cams):
+        uvs = cam.project_world(gt_pts, pose)
+        for pid, uv in enumerate(uvs):
+            ba.add_observation(cid, pid, uv)
+
+    _, _, res = ba.optimize(max_iter=40, tol=1e-9)
+    n_obs = len(gt_cams) * len(gt_pts)
+    reproj_rmse = float(np.sqrt(2.0 * res.cost / n_obs))
+    assert reproj_rmse < 1e-4
+
+
+def test_inertial_factor_graph_reduces_drift() -> None:
+    noise = IMUNoiseModel.default_mems()
+    dt = 0.02
+    gravity = np.array([0.0, 0.0, -9.80665])
+    true_ba = np.array([0.05, -0.03, 0.02])
+    true_bg = np.array([0.005, -0.004, 0.003])
+
+    r_curr = SO3.identity()
+    v_curr = np.zeros(3)
+    p_curr = np.zeros(3)
+    gt_nodes: list[NavNode] = [NavNode(SE3.from_rt(r_curr, p_curr), v_curr, true_ba, true_bg)]
+    preints: list[IMUPreintegrator] = []
+
+    for kf in range(3):
+        pre = IMUPreintegrator(noise, ba_init=np.zeros(3), bg_init=np.zeros(3))
+        for k in range(25):
+            t = (kf * 25 + k) * dt
+            a_u = np.array([0.8 * np.cos(t), 0.5 * np.sin(t), 9.80665 + 0.2 * np.cos(t)])
+            w_u = np.array([0.1 * np.sin(t), -0.08 * np.cos(t), 0.2])
+            a_m = a_u + true_ba
+            w_m = w_u + true_bg
+            pre.integrate(a_m, w_m, dt)
+            a_w = r_curr.act(a_u) + gravity
+            p_curr = p_curr + v_curr * dt + 0.5 * a_w * (dt * dt)
+            v_curr = v_curr + a_w * dt
+            r_curr = r_curr @ SO3.exp(w_u * dt)
+        preints.append(pre)
+        gt_nodes.append(NavNode(SE3.from_rt(r_curr, p_curr), v_curr, true_ba, true_bg))
+
+    graph = InertialFactorGraph()
+    init_nodes: list[NavNode] = []
+    for i, gt in enumerate(gt_nodes):
+        if i == 0:
+            node = NavNode(gt.pose, gt.v, np.zeros(3), np.zeros(3))
+            graph.add_node(i, node)
+            graph.add_pose_factor(i, gt.pose, np.diag([*(3 * [1e4]), *(3 * [1e4])]))
+        else:
+            node = NavNode(gt.pose @ SE3.exp([0.2, -0.15, 0.1, 0.02, -0.02, 0.03]), gt.v + [0.15, -0.1, 0.05], np.zeros(3), np.zeros(3))
+            graph.add_node(i, node)
+        init_nodes.append(node)
+        graph.add_position_factor(i, gt.pose.translation, 100.0 * np.eye(3))
+    for i, pre in enumerate(preints):
+        graph.add_imu_factor(i, i + 1, pre, gravity=gravity)
+
+    def pos_rmse(nodes: list[NavNode]) -> float:
+        return float(np.sqrt(np.mean([np.sum((n.pose.translation - g.pose.translation) ** 2) for n, g in zip(nodes, gt_nodes)])))
+
+    rmse_before = pos_rmse(init_nodes)
+    opt_dict, _ = graph.optimize(max_iter=30, tol=1e-7)
+    rmse_after = pos_rmse([opt_dict[i] for i in range(len(gt_nodes))])
+    assert rmse_after < 0.15 * rmse_before
