@@ -26,6 +26,7 @@ jobs:
       - run: python examples/eskf_imu_gps.py
       - run: python examples/pose_graph_3d_slam.py
       - run: python examples/autonomous_eskf_flight.py
+      - run: python examples/gazebo_px4_export_and_fpv.py
 
   test-cpp:
     runs-on: ubuntu-latest
