@@ -60,3 +60,9 @@
 - `flight`: sensor-in-the-loop `simulate_autonomous_quadrotor` (imu + eskf + lee se3 + mixer).
 - `cpp/`: added `invert3x3`, `quaternion.hpp`, `rk4.hpp`, `mixer.hpp`, and no-malloc 15-state `eskf.hpp` with python parity tests.
 - ci: installs `.[dev,viz]` and executes all 4 example scripts.
+
+## v1.2 - visual assets, documentation, and quantitative studies (done)
+
+- `assets/`: 3 animated gifs (`autonomous_flight.gif`, `lee_178_recovery.gif`, `pose_graph_slam.gif`) and 3 plots (`eskf_consistency.png`, `planning_comparison.png`, `cpp20_vs_python_benchmark.png`) generated via `scripts/generate_assets.py`.
+- `studies/`: reproducible benchmarks and studies (`benchmark_cpp20_vs_python.py`, `study_eskf_nees_consistency.py`, `study_svd_conditioning.py`, `study_slam_robust_kernels.py`) with regression tests in `tests/test_studies.py`.
+- `docs/` and `mkdocs.yml`: technical notes, derivations, equations, and references across every module.
