@@ -3,10 +3,14 @@
 import numpy as np
 
 from kalma.vision import (
+    brief_descriptors,
     canny_edges,
+    fast_corners,
     gaussian_blur,
     harris_corners,
+    horn_schunck,
     lucas_kanade,
+    match_hamming,
     ransac,
     sobel_gradients,
 )
@@ -74,3 +78,34 @@ def test_ransac_line_fitting_with_outliers(rng: np.random.Generator) -> None:
     assert model is not None
     assert np.allclose(model, [2.0, -1.0], atol=0.1)
     assert int(np.sum(inliers)) >= 34
+
+
+def test_fast_brief_matching_and_horn_schunck() -> None:
+    img1 = np.zeros((80, 80), dtype=np.float64)
+    # distinct bright rectangles to create repeatable corners
+    for r0, c0, h, w, val in (
+        (18, 18, 14, 14, 240.0),
+        (42, 22, 12, 18, 200.0),
+        (24, 46, 16, 12, 220.0),
+    ):
+        img1[r0 : r0 + h, c0 : c0 + w] = val
+    img2 = np.roll(np.roll(img1, shift=2, axis=0), shift=3, axis=1)
+
+    kp1 = fast_corners(img1, threshold=30.0, border=16)
+    kp2 = fast_corners(img2, threshold=30.0, border=16)
+    assert kp1.shape[0] >= 4 and kp2.shape[0] >= 4
+
+    d1, vk1 = brief_descriptors(img1, kp1, patch_size=21, n_bits=256)
+    d2, vk2 = brief_descriptors(img2, kp2, patch_size=21, n_bits=256)
+    matches = match_hamming(d1, d2, max_ratio=0.75)
+    assert matches.shape[0] >= 3
+    shifts = vk2[matches[:, 1]] - vk1[matches[:, 0]]
+    assert np.allclose(np.median(shifts, axis=0), [2.0, 3.0], atol=1.0)
+
+    # dense horn-schunck flow direction check
+    yy, xx = np.mgrid[0:48, 0:48]
+    p1 = np.sin(0.25 * xx) * np.cos(0.25 * yy)
+    p2 = np.sin(0.25 * (xx - 0.6)) * np.cos(0.25 * (yy - 0.3))
+    vr, uc = horn_schunck(p1, p2, alpha=0.5, num_iter=80)
+    assert float(np.mean(vr[10:-10, 10:-10])) > 0.1
+    assert float(np.mean(uc[10:-10, 10:-10])) > 0.2
