@@ -1,0 +1,35 @@
+# python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# cpp / cmake
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.pyd
+*.dll
+*.dylib
+
+# ide / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
