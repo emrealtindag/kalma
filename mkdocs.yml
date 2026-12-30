@@ -25,5 +25,6 @@ nav:
   - estimation and slam: estimation_and_slam.md
   - planning, control, and flight: planning_control_flight.md
   - vision and robotics: vision_and_robotics.md
+  - simulation and bridges: simulation_and_bridges.md
   - embedded and c++20: embedded_and_cpp20.md
   - quantitative studies: studies.md
