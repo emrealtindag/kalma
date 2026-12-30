@@ -2,8 +2,17 @@
 
 import numpy as np
 
-from kalma.core import finite_diff_jacobian
-from kalma.robotics import DHLink, LinkInertia, SerialManipulator, rnea
+from kalma.core import finite_diff_jacobian, is_spd
+from kalma.robotics import (
+    DHLink,
+    LinkInertia,
+    SerialManipulator,
+    coriolis_torques,
+    forward_dynamics,
+    gravity_torques,
+    mass_matrix,
+    rnea,
+)
 
 
 def test_geometric_jacobian_matches_finite_diff() -> None:
@@ -65,3 +74,25 @@ def test_rnea_matches_analytical_2link_gravity() -> None:
     tau1_ana = m1 * g * 0.5 * l1 * np.cos(q[0]) + m2 * g * (l1 * np.cos(q[0]) + 0.5 * l2 * np.cos(q[0] + q[1]))
     tau2_ana = m2 * g * 0.5 * l2 * np.cos(q[0] + q[1])
     assert np.allclose(tau, [tau1_ana, tau2_ana], atol=1e-10)
+
+
+def test_lagrangian_matrices_and_forward_inverse_consistency() -> None:
+    l1, l2 = 0.8, 0.6
+    arm = SerialManipulator([DHLink(a=l1, alpha=0.0, d=0.0), DHLink(a=l2, alpha=0.0, d=0.0)])
+    inertias = [
+        LinkInertia(mass=2.0, com=[-0.5 * l1, 0.0, 0.0], inertia=np.diag([0.01, 0.05, 0.05])),
+        LinkInertia(mass=1.5, com=[-0.5 * l2, 0.0, 0.0], inertia=np.diag([0.01, 0.03, 0.03])),
+    ]
+    q = np.array([0.4, -0.7])
+    qd = np.array([0.5, -0.9])
+    tau = np.array([3.2, -1.1])
+    grav = np.array([0.0, -9.80665, 0.0])
+
+    m_mat = mass_matrix(arm, q, inertias)
+    assert is_spd(m_mat)
+    g_vec = gravity_torques(arm, q, inertias, gravity=grav)
+    c_vec = coriolis_torques(arm, q, qd, inertias)
+    qdd = forward_dynamics(arm, q, qd, tau, inertias, gravity=grav)
+
+    assert np.allclose(m_mat @ qdd + c_vec + g_vec, tau, atol=1e-10)
+    assert np.allclose(rnea(arm, q, qd, qdd, inertias, gravity=grav), tau, atol=1e-10)
