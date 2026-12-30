@@ -1,0 +1,75 @@
+# kalma
+
+spatial geometry, state estimation, slam, planning, control, and flight dynamics in python and header-only c++20.
+
+current status: `v1.0.0`. see [ROADMAP.md](./ROADMAP.md) for the release breakdown.
+
+## conventions
+
+- quaternions use hamilton convention `[w, x, y, z]`.
+- coordinate frame conversions (`enu`, `ned`, `flu`, `frd`, `rdf`) are explicit; no implicit axis flipping.
+- production linear algebra relies on `numpy.linalg` (`svd`, `qr`, `cholesky`); from-scratch reference implementations live in `kalma.linalg`.
+- c++20 headers in `cpp/include/kalma` are strictly no-malloc, template-parameterized over `float` (stm32) and `double`, with per-type parity tolerances.
+- core runtime depends only on `numpy`; plotting (`matplotlib`) is optional.
+
+## install
+
+```bash
+pip install -e .
+pip install -e ".[dev]"
+pip install -e ".[viz]"
+```
+
+## quickstart
+
+```python
+import numpy as np
+from kalma.control import LeeGeometricSE3
+from kalma.flight import Quadrotor6DoF, QuadrotorParams, QuadrotorState, simulate_quadrotor
+from kalma.lie import SO3
+from kalma.planning import MinimumSnap
+
+params = QuadrotorParams()
+traj = MinimumSnap(np.array([[0, 0, 1], [2, 1, 2], [4, 0, 1.5]]), [2.5, 2.5])
+log = simulate_quadrotor(
+    Quadrotor6DoF(params),
+    LeeGeometricSE3(mass=params.mass, inertia=params.inertia, max_thrust=params.max_thrust),
+    lambda t: {"p_d": traj.position(t), "v_d": traj.velocity(t), "a_d": traj.acceleration(t)},
+    QuadrotorState([0, 0, 1], [0, 0, 0], SO3.identity(), [0, 0, 0]),
+    duration=traj.total_time + 1.0,
+)
+```
+
+## modules
+
+- `kalma.core`: validation, angle wrapping, skew/vee, rotation/spd checks and projections, finite-difference jacobian.
+- `kalma.lie`: `SO2`, `SE2`, `SO3`, `SE3`, `UnitQuaternion` with `hat`/`vee`, `exp`/`log`, adjoint, left/right jacobians and inverses, `boxplus`/`boxminus`, `slerp`, covariance transport.
+- `kalma.frames`: explicit `enu`, `ned`, `flu`, `frd`, `rdf` conversions and `FrameTree`.
+- `kalma.optim`: `gauss_newton`, `levenberg_marquardt`, `levenberg_marquardt_manifold` with `L2Loss`, `HuberLoss`, `CauchyLoss` (per-element irls).
+- `kalma.estimation`: `IMUNoiseModel`, `KF`, `EKF`, `UKF`, 15-state `ESKF` (joseph-form update + reset jacobian), `RightIEKF`.
+- `kalma.slam`: forster manifold `IMUPreintegrator`, `PoseGraph2D`, `PoseGraph3D`.
+- `kalma.control`: `PID` (anti-windup), `lqr`/`dlqr`/`solve_care`/`solve_dare`, `LinearMPC`, `cbf_filter`, `LeeGeometricSE3`.
+- `kalma.planning`: `dijkstra`, `astar`, `jps`, `rrt`/`rrt_star`/`informed_rrt_star`, `MinimumSnap`, `BSplineTrajectory`, `PurePursuit`, `StanleyController`.
+- `kalma.decision`: `StateMachine` and composable behavior trees.
+- `kalma.flight`: `Quadrotor6DoF`, `FixedWing6DoF` (rk4 on `SO(3)`), `simulate_quadrotor`.
+- `kalma.viz`: optional matplotlib 3d helpers (`plot_frame`, `plot_trajectory`, `plot_covariance_ellipsoid`, `plot_flight_log`).
+- `kalma.spatial`: `KDTree`, `VoxelGrid`, `OccupancyGrid2D`, `RingBuffer`, `WeightedGraph`.
+- `kalma.vision`: `convolve2d`, `gaussian_blur`, `sobel_gradients`, `harris_corners`, `canny_edges`, `lucas_kanade`, `ransac`.
+- `kalma.vision3d`: `PinholeCamera`, `eight_point_fundamental`/`essential`, `triangulate_dlt`, `recover_pose`, `solve_pnp_se3`, `estimate_normals`, `icp_point_to_point`, `icp_point_to_plane`.
+- `kalma.robotics`: `DHLink`, `SerialManipulator` (fk, geometric jacobian, damped ls ik), `rnea` inverse dynamics.
+- `kalma.linalg`: reference decompositions (one-sided jacobi `svd_jacobi`, `qr_householder`, `lu_partial_pivot`, `cholesky_ref`, `expm_pade`, `eckart_young_approx`, `pca_svd`).
+- `kalma.calculus`: `central_diff`, `jacobian`, `hessian`, `simpson`, `gauss_legendre`, `rk4_step`/`rk4_solve`, adaptive `rk45_solve`.
+- `kalma.prob`: `MultivariateGaussian`, `unscented_transform`.
+- `kalma.embedded`: `QuadXMixer`, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, vibration fft.
+- `cpp/include/kalma`: header-only no-malloc c++20 core (`mat.hpp`, `so3.hpp`, `se3.hpp`, `pid.hpp`, `lee_se3.hpp`).
+
+## test
+
+```bash
+pytest -v
+g++ -std=c++20 -O2 -Wall -Wextra -Werror -Icpp/include cpp/tests/test_kalma_cpp.cpp -o test_kalma_cpp
+```
+
+## license
+
+mit license. see [LICENSE](./LICENSE).
