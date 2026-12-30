@@ -2,7 +2,16 @@
 
 spatial geometry, state estimation, slam, planning, control, and flight dynamics in python and header-only c++20.
 
-current status: `v1.1.0`. see [ROADMAP.md](./ROADMAP.md) for the release breakdown.
+current status: `v1.2.0` | [documentation](./docs/index.md) | [roadmap](./ROADMAP.md) | [studies](./docs/studies.md)
+
+![sensor-in-the-loop autonomous flight](./assets/autonomous_flight.gif)
+
+<table>
+  <tr>
+    <td><img src="./assets/lee_178_recovery.gif" alt="lee se3 178 deg recovery" /></td>
+    <td><img src="./assets/pose_graph_slam.gif" alt="3d pose graph loop closure" /></td>
+  </tr>
+</table>
 
 ## conventions
 
@@ -40,6 +49,23 @@ log = simulate_quadrotor(
 )
 ```
 
+## benchmark: python vs no-malloc c++20 (`-o3`)
+
+| operation | python (us) | c++20 double (us) | c++20 float (us) | speedup (double) |
+| :--- | ---: | ---: | ---: | ---: |
+| `so3_exp_log` | 27.82 | 0.081 | 0.073 | 344x |
+| `se3_exp_log` | 60.58 | 0.093 | 0.107 | 648x |
+| `lee_se3_compute` | 91.94 | 0.052 | 0.065 | 1772x |
+| `eskf_predict_update` | 301.36 | 2.769 | 2.312 | 109x |
+
+see [embedded and c++20 docs](./docs/embedded_and_cpp20.md) and [studies/benchmark_cpp20_vs_python.py](./studies/benchmark_cpp20_vs_python.py).
+
+## visual overview
+
+![eskf consistency](./assets/eskf_consistency.png)
+
+![planning comparison](./assets/planning_comparison.png)
+
 ## modules
 
 - `kalma.core`: validation, angle wrapping, skew/vee, rotation/spd checks and projections, finite-difference jacobian.
@@ -51,7 +77,7 @@ log = simulate_quadrotor(
 - `kalma.control`: `PID` (anti-windup), `TransferFunction` (poles/zeros/bode), `lqr`/`dlqr`/`solve_care`/`solve_dare`, `LQGController`, `LinearMPC`, `cbf_filter`, `LeeGeometricSE3`.
 - `kalma.planning`: `dijkstra`, `astar`, `jps`, `rrt`/`rrt_star`/`informed_rrt_star`, `MinimumSnap`, `BSplineTrajectory`, `PurePursuit`, `StanleyController`.
 - `kalma.decision`: `StateMachine` and composable behavior trees.
-- `kalma.flight`: `Quadrotor6DoF`, `FixedWing6DoF` (rk4 on `SO(3)`), `simulate_quadrotor`, `simulate_autonomous_quadrotor` (sensor-in-the-loop imu + eskf + lee se3 + mixer).
+- `kalma.flight`: `Quadrotor6DoF`, `FixedWing6DoF` (rk4 on `SO(3)`), `simulate_quadrotor`, `simulate_autonomous_quadrotor`.
 - `kalma.viz`: optional matplotlib 3d helpers (`plot_frame`, `plot_trajectory`, `plot_covariance_ellipsoid`, `plot_flight_log`).
 - `kalma.spatial`: `KDTree`, `Octree`, `AABB`, `VoxelGrid`, `OccupancyGrid2D`, `RingBuffer`, `WeightedGraph`.
 - `kalma.vision`: `convolve2d`, `gaussian_blur`, `sobel_gradients`, `harris_corners`, `canny_edges`, `fast_corners`, `brief_descriptors`, `match_hamming`, `lucas_kanade`, `horn_schunck`, `ransac`.
@@ -63,11 +89,12 @@ log = simulate_quadrotor(
 - `kalma.embedded`: `QuadXMixer`, `HexXMixer`, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, px4 ulog binary writer/parser, vibration fft.
 - `cpp/include/kalma`: header-only no-malloc c++20 core (`mat.hpp`, `quaternion.hpp`, `so3.hpp`, `se3.hpp`, `rk4.hpp`, `pid.hpp`, `mixer.hpp`, `lee_se3.hpp`, `eskf.hpp`).
 
-## test
+## test and regenerate assets
 
 ```bash
 pytest -v
 g++ -std=c++20 -O2 -Wall -Wextra -Werror -Icpp/include cpp/tests/test_kalma_cpp.cpp -o test_kalma_cpp
+python scripts/generate_assets.py
 ```
 
 ## license
