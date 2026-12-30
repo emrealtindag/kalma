@@ -20,8 +20,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip install -e ".[dev,viz]"
       - run: python -m pytest -v
+      - run: python examples/uav_minsnap_flight.py
+      - run: python examples/eskf_imu_gps.py
+      - run: python examples/pose_graph_3d_slam.py
+      - run: python examples/autonomous_eskf_flight.py
 
   test-cpp:
     runs-on: ubuntu-latest
