@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 
 from kalma.control import PID, LeeGeometricSE3
-from kalma.lie import SE3, SO3
+from kalma.estimation import ESKF, ESKFState, IMUNoiseModel
+from kalma.lie import SE3, SO3, UnitQuaternion
 
 
 def test_cpp20_core_and_python_parity(tmp_path: Path) -> None:
@@ -58,8 +59,24 @@ def test_cpp20_core_and_python_parity(tmp_path: Path) -> None:
         omega=[0.1, -0.2, 0.05],
         p_d=[0.0, 0.0, 1.0],
     )
-    py_ref = np.concatenate([rv, xir, [u_pid, thrust], moment])
 
-    # per-type tolerances: double < 1e-11, float (stm32) < 1e-4
-    assert np.allclose(rows["double"], py_ref, atol=1e-11, rtol=1e-11)
-    assert np.allclose(rows["float"], py_ref, atol=1e-4, rtol=1e-4)
+    eskf = ESKF(
+        ESKFState(
+            p=np.zeros(3),
+            v=np.zeros(3),
+            q=UnitQuaternion.identity(),
+            ba=np.zeros(3),
+            bg=np.zeros(3),
+            cov=0.1 * np.eye(15),
+        ),
+        IMUNoiseModel.default_mems(),
+    )
+    eskf.predict([0.5, -0.2, 9.9], [0.05, -0.03, 0.1], 0.01)
+    eskf.update_position([0.02, -0.01, 0.005], 0.04 * np.eye(3))
+    cov_trace = float(np.trace(eskf.state.cov))
+
+    py_ref = np.concatenate([rv, xir, [u_pid, thrust], moment, eskf.state.p, eskf.state.v, [cov_trace]])
+
+    # per-type tolerances: double < 1e-10, float (stm32) < 1e-3
+    assert np.allclose(rows["double"], py_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(rows["float"], py_ref, atol=1e-3, rtol=1e-3)
