@@ -28,6 +28,7 @@ from kalma.flight import (
 )
 from kalma.lie import SE3, SO3, UnitQuaternion
 from kalma.planning import BSplineTrajectory, MinimumSnap, astar, informed_rrt_star, jps, rrt
+from kalma.sim import GateSpec, ObstacleCylinder, save_fpv_simulator_gif
 from kalma.slam import PoseGraph3D
 from studies.benchmark_cpp20_vs_python import run_benchmark
 
@@ -546,8 +547,73 @@ def generate_benchmark_png() -> Path:
     return out
 
 
+def generate_fpv_hud_sim_gif() -> Path:
+    params = QuadrotorParams()
+    quad = Quadrotor6DoF(params)
+    mixer = QuadXMixer(arm_length=0.25, k_yaw=0.02, f_min=0.0, f_max=params.max_thrust / 4.0)
+    ctrl = LeeGeometricSE3(mass=params.mass, inertia=params.inertia, max_thrust=params.max_thrust)
+    noise = IMUNoiseModel.default_mems()
+
+    gates = [
+        GateSpec([2.0, 0.45, 1.35], yaw=0.22, width=1.6, height=1.5),
+        GateSpec([4.2, -0.45, 1.55], yaw=-0.22, width=1.6, height=1.5),
+        GateSpec([6.3, 0.15, 1.30], yaw=0.14, width=1.6, height=1.5),
+    ]
+    obstacles = [
+        ObstacleCylinder((1.0, -1.3), radius=0.24, height=2.2),
+        ObstacleCylinder((3.1, 1.5), radius=0.24, height=2.3),
+        ObstacleCylinder((5.2, -1.6), radius=0.24, height=2.1),
+    ]
+    wps = np.array(
+        [
+            [0.0, 0.0, 1.25],
+            [2.0, 0.45, 1.35],
+            [4.2, -0.45, 1.55],
+            [6.3, 0.15, 1.30],
+            [7.5, 0.0, 1.25],
+        ]
+    )
+    traj = MinimumSnap(wps, segment_times=[2.0, 2.0, 2.0, 1.8])
+    init_true = QuadrotorState(p=wps[0], v=[0.0, 0.0, 0.0], rot=SO3.identity(), omega=[0.0, 0.0, 0.0])
+    init_cov = np.diag([*(3 * [0.05]), *(3 * [0.05]), *(3 * [0.02]), *(3 * [0.02]), *(3 * [0.005])])
+    eskf = ESKF(
+        ESKFState(p=wps[0], v=np.zeros(3), q=UnitQuaternion.identity(), ba=np.zeros(3), bg=np.zeros(3), cov=init_cov),
+        noise,
+    )
+    log = simulate_autonomous_quadrotor(
+        quad,
+        eskf,
+        ctrl,
+        mixer,
+        lambda t: {"p_d": traj.position(t), "v_d": traj.velocity(t), "a_d": traj.acceleration(t)},
+        init_true,
+        duration=traj.total_time + 0.4,
+        dt=0.005,
+        gps_period_steps=10,
+        gps_std=0.03,
+        true_ba=[0.03, -0.02, 0.01],
+        true_bg=[0.004, -0.003, 0.002],
+        wind_fn=lambda t: np.array([0.3, -0.2 * np.sin(0.6 * t), 0.0]),
+        rng=np.random.default_rng(11),
+    )
+    ref_p = np.array([traj.position(float(t)) for t in log.flight_log.t])
+    out = ASSETS / "fpv_hud_sim.gif"
+    save_fpv_simulator_gif(
+        log,
+        out,
+        gates=gates,
+        obstacles=obstacles,
+        ref_positions=ref_p,
+        n_frames=56,
+        fps=14,
+        supersample=2,
+    )
+    return out
+
+
 def main() -> None:
     generators = [
+        generate_fpv_hud_sim_gif,
         generate_autonomous_flight_gif,
         generate_lee_recovery_gif,
         generate_pose_graph_slam_gif,
