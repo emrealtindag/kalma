@@ -1,0 +1,60 @@
+"""kalma: spatial geometry, estimation, slam, planning, control, and flight."""
+
+from kalma import (
+    calculus,
+    control,
+    core,
+    decision,
+    embedded,
+    estimation,
+    flight,
+    frames,
+    lie,
+    linalg,
+    optim,
+    planning,
+    prob,
+    robotics,
+    slam,
+    spatial,
+    vision,
+    vision3d,
+    viz,
+)
+from kalma.core.exceptions import (
+    ConvergenceError,
+    DimensionError,
+    FrameError,
+    KalmaError,
+    NumericalError,
+)
+
+__version__ = "1.0.0"
+
+__all__ = [
+    "__version__",
+    "calculus",
+    "control",
+    "core",
+    "decision",
+    "embedded",
+    "estimation",
+    "flight",
+    "frames",
+    "lie",
+    "linalg",
+    "optim",
+    "planning",
+    "prob",
+    "robotics",
+    "slam",
+    "spatial",
+    "vision",
+    "vision3d",
+    "viz",
+    "ConvergenceError",
+    "DimensionError",
+    "FrameError",
+    "KalmaError",
+    "NumericalError",
+]
