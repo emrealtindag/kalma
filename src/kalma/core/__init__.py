@@ -1,0 +1,56 @@
+"""core types, exceptions, and numerical utilities."""
+
+from kalma.core.exceptions import (
+    ConvergenceError,
+    DimensionError,
+    FrameError,
+    KalmaError,
+    NumericalError,
+)
+from kalma.core.numerics import (
+    DEFAULT_ATOL,
+    DEFAULT_RTOL,
+    EPS,
+    SMALL_ANGLE,
+    finite_diff_jacobian,
+    is_orthogonal,
+    is_rotation_matrix,
+    is_spd,
+    is_symmetric,
+    project_to_so,
+    project_to_spd,
+    skew,
+    symmetrize,
+    vee_skew,
+    wrap_to_2pi,
+    wrap_to_pi,
+)
+from kalma.core.types import ArrayF64, as_float64, as_matrix, as_vector
+
+__all__ = [
+    "ArrayF64",
+    "ConvergenceError",
+    "DEFAULT_ATOL",
+    "DEFAULT_RTOL",
+    "DimensionError",
+    "EPS",
+    "FrameError",
+    "KalmaError",
+    "NumericalError",
+    "SMALL_ANGLE",
+    "as_float64",
+    "as_matrix",
+    "as_vector",
+    "finite_diff_jacobian",
+    "is_orthogonal",
+    "is_rotation_matrix",
+    "is_spd",
+    "is_symmetric",
+    "project_to_so",
+    "project_to_spd",
+    "skew",
+    "symmetrize",
+    "vee_skew",
+    "wrap_to_2pi",
+    "wrap_to_pi",
+]
