@@ -66,3 +66,10 @@
 - `assets/`: 3 animated gifs (`autonomous_flight.gif`, `lee_178_recovery.gif`, `pose_graph_slam.gif`) and 3 plots (`eskf_consistency.png`, `planning_comparison.png`, `cpp20_vs_python_benchmark.png`) generated via `scripts/generate_assets.py`.
 - `studies/`: reproducible benchmarks and studies (`benchmark_cpp20_vs_python.py`, `study_eskf_nees_consistency.py`, `study_svd_conditioning.py`, `study_slam_robust_kernels.py`) with regression tests in `tests/test_studies.py`.
 - `docs/` and `mkdocs.yml`: technical notes, derivations, equations, and references across every module.
+
+## v1.3 - gazebo harmonic sitl, 3d fpv hud, and autopilot bridges (done)
+
+- `kalma.sim.urdf_sdf`: `quadrotor_to_urdf`, `manipulator_to_urdf` (exact standard-dh factorization), `quadrotor_to_sdf`, and offline `build_gazebo_world_sdf` (`gz sdf -k` validated).
+- `kalma.sim.gazebo_bridge`: live closed-loop gazebo harmonic (`gz sim 8.15`) sitl bridge over `gz.transport13` with verified motor yaw signs, body-to-world velocity transforms, imu-driven eskf updates, and dual chase/fpv camera capture (`assets/gazebo_harmonic_sitl.gif`).
+- `kalma.sim.telemetry_io`: px4 `.ulg` (ned/frd), qgroundcontrol mavlink v2 `.tlog` (official `crc_extra` roundtrip), `.ply` point cloud, and `.obj` gate/frustum/trajectory exporters.
+- `kalma.sim.renderer`: pure-python 3d perspective chase + onboard `PinholeCamera` fpv hud renderer (`fast_corners`, horizon pitch ladder, speed/alt tapes, motor bars; `assets/fpv_hud_sim.gif`) and zero-cdn offline interactive html5 3d flight replay.
