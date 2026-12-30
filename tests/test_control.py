@@ -4,8 +4,10 @@ import numpy as np
 
 from kalma.control import (
     PID,
+    LQGController,
     LeeGeometricSE3,
     LinearMPC,
+    TransferFunction,
     cbf_filter,
     dlqr,
     is_controllable,
@@ -135,3 +137,41 @@ def test_lee_geometric_hover_equilibrium_and_restoring_torque() -> None:
         p_d=[0.0, 0.0, 1.0],
     )
     assert m_tilt[0] < 0.0
+
+
+def test_transfer_function_bode_and_stability() -> None:
+    # second-order low-pass: wn = 10, zeta = 0.707
+    wn = 10.0
+    zeta = 1.0 / np.sqrt(2.0)
+    tf = TransferFunction([wn * wn], [1.0, 2.0 * zeta * wn, wn * wn])
+    assert tf.is_stable()
+    assert np.isclose(tf.dc_gain(), 1.0, atol=1e-12)
+    assert np.allclose(np.abs(tf.poles()), wn, atol=1e-12)
+    mag_db, phase_deg = tf.bode([1.0, wn, 100.0])
+    assert np.isclose(mag_db[1], -3.0103, atol=1e-3)
+    assert np.isclose(phase_deg[1], -90.0, atol=1e-6)
+
+    unstable = TransferFunction([1.0], [1.0, -2.0])
+    assert not unstable.is_stable()
+
+
+def test_lqg_stabilizes_noisy_double_integrator(rng: np.random.Generator) -> None:
+    dt = 0.1
+    ad = np.array([[1.0, dt], [0.0, 1.0]])
+    bd = np.array([[0.5 * dt * dt], [dt]])
+    cd = np.array([[1.0, 0.0]])  # position-only sensor
+    lqg = LQGController(
+        ad,
+        bd,
+        cd,
+        q_lqr=np.diag([10.0, 1.0]),
+        r_lqr=np.array([[1.0]]),
+        q_kf=np.diag([1e-3, 1e-3]),
+        r_kf=np.array([[0.04]]),
+    )
+    x = np.array([3.0, -0.5])
+    for _ in range(100):
+        z = cd @ x + rng.normal(0.0, 0.2, size=1)
+        u = lqg.step(z)
+        x = ad @ x + bd @ u + rng.normal(0.0, 0.01, size=2)
+    assert np.linalg.norm(x) < 0.35
