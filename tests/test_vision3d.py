@@ -5,12 +5,14 @@ import numpy as np
 from kalma.lie import SE3, SO3
 from kalma.vision3d import (
     PinholeCamera,
+    calibrate_camera_zhang,
     eight_point_essential,
+    estimate_homography_dlt,
+    icp_point_to_plane,
+    icp_point_to_point,
     recover_pose,
     solve_pnp_se3,
     triangulate_dlt,
-    icp_point_to_plane,
-    icp_point_to_point,
 )
 
 
@@ -66,3 +68,33 @@ def test_icp_point_to_point_and_plane(rng: np.random.Generator) -> None:
     t_p2pl, rmse_p2pl = icp_point_to_plane(src, dst, max_iter=60, tol=1e-9)
     assert rmse_p2pl < 1e-3
     assert np.linalg.norm(t_p2pl.boxminus(t_gt)) < 5e-3
+
+
+def test_homography_and_zhang_camera_calibration() -> None:
+    gx, gy = np.meshgrid(np.linspace(-0.4, 0.4, 6), np.linspace(-0.3, 0.3, 5))
+    board_xy = np.column_stack([gx.ravel(), gy.ravel()])
+    board_xyz = np.column_stack([board_xy, np.zeros(board_xy.shape[0])])
+
+    cam_true = PinholeCamera(fx=620.0, fy=600.0, cx=325.0, cy=235.0)
+    gt_poses = [
+        SE3.from_rt(SO3.from_euler_zyx(0.25, -0.2, 0.1), [0.05, -0.02, 1.5]),
+        SE3.from_rt(SO3.from_euler_zyx(-0.3, 0.15, -0.2), [-0.1, 0.08, 1.8]),
+        SE3.from_rt(SO3.from_euler_zyx(0.1, 0.35, 0.25), [0.12, -0.05, 1.6]),
+        SE3.from_rt(SO3.from_euler_zyx(-0.2, -0.32, 0.18), [-0.06, -0.1, 1.9]),
+        SE3.from_rt(SO3.from_euler_zyx(0.32, 0.22, -0.3), [0.0, 0.04, 1.4]),
+    ]
+    views = [cam_true.project_world(board_xyz, pose) for pose in gt_poses]
+
+    # verify planar homography maps board -> image pixels accurately
+    h0 = estimate_homography_dlt(board_xy, views[0])
+    proj_h = (h0 @ np.hstack([board_xy, np.ones((board_xy.shape[0], 1))]).T).T
+    proj_uv = proj_h[:, :2] / proj_h[:, 2:3]
+    assert np.allclose(proj_uv, views[0], atol=1e-9)
+
+    cam_est, poses_est = calibrate_camera_zhang(board_xy, views, zero_skew=True)
+    assert np.isclose(cam_est.fx, cam_true.fx, atol=1e-4)
+    assert np.isclose(cam_est.fy, cam_true.fy, atol=1e-4)
+    assert np.isclose(cam_est.cx, cam_true.cx, atol=1e-4)
+    assert np.isclose(cam_est.cy, cam_true.cy, atol=1e-4)
+    for p_est, p_gt in zip(poses_est, gt_poses):
+        assert np.linalg.norm(p_est.boxminus(p_gt)) < 1e-5
