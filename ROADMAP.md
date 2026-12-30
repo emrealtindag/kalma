@@ -1,0 +1,48 @@
+# roadmap
+
+## v0.0 - scaffold and core (done)
+
+- package layout (`src/kalma`), `pyproject.toml`, mit license, pytest harness.
+- `core`: exception hierarchy, finite float64 array/vector/matrix validation, angle wrapping, skew/vee operators, symmetry/orthogonality/rotation/spd checks, projection to `so(n)` and spd, central finite-difference jacobian.
+
+## v0.1 - lie groups, frames, and manifold optimization (done)
+
+- `lie`: `SO2`, `SE2`, `SO3`, `SE3`, `UnitQuaternion` (`[w, x, y, z]`), small-angle and pi-neighborhood guards, adjoint, left/right jacobians and inverses, `boxplus`/`boxminus`, `slerp`, covariance transport.
+- `frames`: `enu`, `ned`, `flu`, `frd`, `rdf` conversions and lightweight `FrameTree`.
+- `optim`: gauss-newton, levenberg-marquardt, manifold nonlinear least squares with per-element irls huber/cauchy kernels.
+
+## v0.2 - estimation and slam core (done)
+
+- `estimation`: `IMUNoiseModel`, `KF`, `EKF`, `UKF`, 15-state `ESKF` (joseph-form covariance update and reset jacobian), `RightIEKF`.
+- `slam`: forster manifold imu pre-integration (delta r/v/p, covariance, bias jacobians), 2d/3d pose graph optimization.
+
+## v0.3 - planning, control, decision, flight, and viz (done)
+
+- `control`: `PID` with anti-windup, state-space/lqr/dare/care, linear mpc, cbf filter, lee `SE(3)` geometric controller (verified on 178 deg near-inverted recovery).
+- `planning`: dijkstra, a*, jps, rrt/rrt*/informed rrt*, minimum-snap qp, b-spline, pure pursuit, stanley.
+- `decision`: fsm and behavior trees.
+- `flight`: 6-dof quadrotor and fixed-wing dynamics (rk4 on `SO(3)`), closed-loop simulator.
+- `viz`: optional matplotlib 3d helpers.
+
+## v0.4 - spatial structures, vision, and robotics (done)
+
+- `spatial`: `KDTree`, `VoxelGrid`, `OccupancyGrid2D`, `RingBuffer`, `WeightedGraph`.
+- `vision` and `vision3d`: filters, sobel, harris, canny, lucas-kanade optical flow, ransac, pinhole + distortion, 8-point essential/fundamental, triangulation, recover pose, pnp, icp (point-to-point and point-to-plane).
+- `robotics`: dh parameters, fk/ik, geometric jacobian, rnea inverse dynamics.
+
+## v0.5 - reference math (done)
+
+- `linalg`: one-sided jacobi svd, householder qr, lu partial pivoting, cholesky, scaling-and-squaring `[6/6]` pade `expm`, eckart-young, pca.
+- `calculus`: central diff, jacobian, hessian, simpson, gauss-legendre, rk4, adaptive rk45.
+- `prob`: multivariate gaussian and unscented transform.
+
+## v0.6 - embedded and c++20 core (done)
+
+- `embedded`: quad-x motor mixer, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, vibration fft.
+- `cpp/`: header-only, no-malloc c++20 core supporting both `float` (stm32) and `double`, compiled with `-Wall -Wextra -Werror` and parity-tested against python.
+
+## v1.0 - release (done)
+
+- runnable end-to-end examples in `examples/`.
+- github actions ci workflow covering python 3.10-3.12 (ubuntu/windows) and c++20 tests.
+- full docs and release verification.
