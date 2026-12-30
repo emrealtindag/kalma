@@ -41,8 +41,22 @@
 - `embedded`: quad-x motor mixer, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, vibration fft.
 - `cpp/`: header-only, no-malloc c++20 core supporting both `float` (stm32) and `double`, compiled with `-Wall -Wextra -Werror` and parity-tested against python.
 
-## v1.0 - release (done)
+## v1.0 - initial release (done)
 
 - runnable end-to-end examples in `examples/`.
 - github actions ci workflow covering python 3.10-3.12 (ubuntu/windows) and c++20 tests.
 - full docs and release verification.
+
+## v1.1 - full stack completion (done)
+
+- packaging: `py.typed` (pep 561), classifiers, keywords, repository url metadata.
+- `spatial`: `Octree` and `AABB` with box and sphere range queries.
+- `control`: `TransferFunction` (poles/zeros/stability/bode) and `LQGController`.
+- `robotics`: lagrangian `mass_matrix`, `coriolis_torques`, `gravity_torques`, and `forward_dynamics`.
+- `vision`: `fast_corners`, `brief_descriptors`, `match_hamming`, and dense `horn_schunck` optical flow.
+- `vision3d`: `estimate_homography_dlt` and `calibrate_camera_zhang`.
+- `slam`: analytical `BundleAdjustment` and 15-dof `InertialFactorGraph`.
+- `embedded`: `HexXMixer` and binary px4 ulog writer/parser (`write_ulog`, `parse_ulog`).
+- `flight`: sensor-in-the-loop `simulate_autonomous_quadrotor` (imu + eskf + lee se3 + mixer).
+- `cpp/`: added `invert3x3`, `quaternion.hpp`, `rk4.hpp`, `mixer.hpp`, and no-malloc 15-state `eskf.hpp` with python parity tests.
+- ci: installs `.[dev,viz]` and executes all 4 example scripts.
