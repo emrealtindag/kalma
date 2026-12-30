@@ -15,6 +15,7 @@ from kalma import (
     planning,
     prob,
     robotics,
+    sim,
     slam,
     spatial,
     vision,
@@ -29,7 +30,7 @@ from kalma.core.exceptions import (
     NumericalError,
 )
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 __all__ = [
     "__version__",
@@ -47,6 +48,7 @@ __all__ = [
     "planning",
     "prob",
     "robotics",
+    "sim",
     "slam",
     "spatial",
     "vision",
