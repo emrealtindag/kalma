@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from kalma.spatial import KDTree, OccupancyGrid2D, RingBuffer, VoxelGrid, WeightedGraph
+from kalma.spatial import KDTree, OccupancyGrid2D, Octree, RingBuffer, VoxelGrid, WeightedGraph
 
 
 def test_kdtree_matches_brute_force(rng: np.random.Generator) -> None:
@@ -60,3 +60,30 @@ def test_ring_buffer_and_weighted_graph() -> None:
     assert ("b", 2.5) in g.neighbors("a")
     assert ("a", 2.5) in g.neighbors("b")
     assert set(g.nodes()) == {"a", "b"}
+
+
+def test_octree_box_and_sphere_queries_match_brute_force(rng: np.random.Generator) -> None:
+    pts = rng.uniform(-5.0, 5.0, size=(250, 3))
+    tree = Octree(center=[0.0, 0.0, 0.0], half_size=5.5, capacity=6, max_depth=6)
+    for pt in pts:
+        assert tree.insert(pt)
+    assert len(tree) == 250
+    assert not tree.insert([10.0, 0.0, 0.0])
+
+    box_c = np.array([1.0, -0.5, 0.8])
+    box_h = 1.6
+    got_box = tree.query_box(box_c, box_h)
+    exp_box = pts[np.all(np.abs(pts - box_c) <= box_h, axis=1)]
+    assert got_box.shape == exp_box.shape
+    got_sorted = got_box[np.lexsort(got_box.T)]
+    exp_sorted = exp_box[np.lexsort(exp_box.T)]
+    assert np.allclose(got_sorted, exp_sorted, atol=1e-12)
+
+    sph_c = np.array([-1.2, 0.9, -0.4])
+    sph_r = 2.1
+    got_sph = tree.query_sphere(sph_c, sph_r)
+    exp_sph = pts[np.linalg.norm(pts - sph_c, axis=1) <= sph_r]
+    assert got_sph.shape == exp_sph.shape
+    got_s_sorted = got_sph[np.lexsort(got_sph.T)]
+    exp_s_sorted = exp_sph[np.lexsort(exp_sph.T)]
+    assert np.allclose(got_s_sorted, exp_s_sorted, atol=1e-12)
