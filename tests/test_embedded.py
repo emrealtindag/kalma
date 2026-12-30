@@ -5,6 +5,7 @@ import pytest
 
 from kalma.core import NumericalError
 from kalma.embedded import (
+    HexXMixer,
     QuadXMixer,
     decode_mavlink_v2,
     dominant_frequency,
@@ -12,7 +13,9 @@ from kalma.embedded import (
     dshot_encode,
     encode_mavlink_v2,
     normalized_to_pwm,
+    parse_ulog,
     pwm_to_normalized,
+    write_ulog,
 )
 
 
@@ -64,3 +67,39 @@ def test_vibration_fft_detects_dominant_frequency(rng: np.random.Generator) -> N
     freq, amp = dominant_frequency(sig, fs)
     assert abs(freq - 120.0) < 1.0
     assert 2.0 < amp < 3.0
+
+
+def test_hex_x_mixer_roundtrip() -> None:
+    mixer = HexXMixer(arm_length=0.35, k_yaw=0.02, f_min=0.0, f_max=10.0)
+    target_t = 18.0
+    target_m = np.array([0.25, -0.15, 0.04])
+    motors = mixer.allocate(target_t, target_m)
+    assert motors.shape == (6,)
+    assert np.all(motors >= 0.0) and np.all(motors <= 10.0)
+    t_out, m_out = mixer.mix_forward(motors)
+    assert np.isclose(t_out, target_t, atol=1e-12)
+    assert np.allclose(m_out, target_m, atol=1e-12)
+
+
+def test_ulog_binary_writer_and_parser() -> None:
+    ts = np.array([1000, 2000, 3000], dtype=np.uint64)
+    ax = np.array([0.1, 0.2, -0.3], dtype=np.float32)
+    px = np.array([1.25, 2.5, 3.75], dtype=np.float64)
+    blob = write_ulog(
+        topics={
+            "sensor_accel": {"timestamp": ts, "x": ax},
+            "vehicle_local_position": {"timestamp": ts, "x": px},
+        },
+        params={"MC_ROLL_P": 6.5, "MPC_Z_P": 1.25},
+        start_timestamp_us=500,
+    )
+    parsed = parse_ulog(blob)
+    assert parsed.start_timestamp_us == 500
+    assert np.isclose(parsed.parameters["MC_ROLL_P"], 6.5)
+    assert np.isclose(parsed.parameters["MPC_Z_P"], 1.25)
+    assert np.array_equal(parsed.topics["sensor_accel"]["timestamp"], ts)
+    assert np.allclose(parsed.topics["sensor_accel"]["x"], ax, atol=1e-6)
+    assert np.allclose(parsed.topics["vehicle_local_position"]["x"], px, atol=1e-12)
+
+    with pytest.raises(NumericalError):
+        parse_ulog(b"not a valid ulog file")
