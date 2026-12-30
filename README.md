@@ -2,7 +2,7 @@
 
 spatial geometry, state estimation, slam, planning, control, and flight dynamics in python and header-only c++20.
 
-current status: `v1.0.0`. see [ROADMAP.md](./ROADMAP.md) for the release breakdown.
+current status: `v1.1.0`. see [ROADMAP.md](./ROADMAP.md) for the release breakdown.
 
 ## conventions
 
@@ -47,21 +47,21 @@ log = simulate_quadrotor(
 - `kalma.frames`: explicit `enu`, `ned`, `flu`, `frd`, `rdf` conversions and `FrameTree`.
 - `kalma.optim`: `gauss_newton`, `levenberg_marquardt`, `levenberg_marquardt_manifold` with `L2Loss`, `HuberLoss`, `CauchyLoss` (per-element irls).
 - `kalma.estimation`: `IMUNoiseModel`, `KF`, `EKF`, `UKF`, 15-state `ESKF` (joseph-form update + reset jacobian), `RightIEKF`.
-- `kalma.slam`: forster manifold `IMUPreintegrator`, `PoseGraph2D`, `PoseGraph3D`.
-- `kalma.control`: `PID` (anti-windup), `lqr`/`dlqr`/`solve_care`/`solve_dare`, `LinearMPC`, `cbf_filter`, `LeeGeometricSE3`.
+- `kalma.slam`: forster manifold `IMUPreintegrator`, `PoseGraph2D`, `PoseGraph3D`, `BundleAdjustment`, `InertialFactorGraph`.
+- `kalma.control`: `PID` (anti-windup), `TransferFunction` (poles/zeros/bode), `lqr`/`dlqr`/`solve_care`/`solve_dare`, `LQGController`, `LinearMPC`, `cbf_filter`, `LeeGeometricSE3`.
 - `kalma.planning`: `dijkstra`, `astar`, `jps`, `rrt`/`rrt_star`/`informed_rrt_star`, `MinimumSnap`, `BSplineTrajectory`, `PurePursuit`, `StanleyController`.
 - `kalma.decision`: `StateMachine` and composable behavior trees.
-- `kalma.flight`: `Quadrotor6DoF`, `FixedWing6DoF` (rk4 on `SO(3)`), `simulate_quadrotor`.
+- `kalma.flight`: `Quadrotor6DoF`, `FixedWing6DoF` (rk4 on `SO(3)`), `simulate_quadrotor`, `simulate_autonomous_quadrotor` (sensor-in-the-loop imu + eskf + lee se3 + mixer).
 - `kalma.viz`: optional matplotlib 3d helpers (`plot_frame`, `plot_trajectory`, `plot_covariance_ellipsoid`, `plot_flight_log`).
-- `kalma.spatial`: `KDTree`, `VoxelGrid`, `OccupancyGrid2D`, `RingBuffer`, `WeightedGraph`.
-- `kalma.vision`: `convolve2d`, `gaussian_blur`, `sobel_gradients`, `harris_corners`, `canny_edges`, `lucas_kanade`, `ransac`.
-- `kalma.vision3d`: `PinholeCamera`, `eight_point_fundamental`/`essential`, `triangulate_dlt`, `recover_pose`, `solve_pnp_se3`, `estimate_normals`, `icp_point_to_point`, `icp_point_to_plane`.
-- `kalma.robotics`: `DHLink`, `SerialManipulator` (fk, geometric jacobian, damped ls ik), `rnea` inverse dynamics.
+- `kalma.spatial`: `KDTree`, `Octree`, `AABB`, `VoxelGrid`, `OccupancyGrid2D`, `RingBuffer`, `WeightedGraph`.
+- `kalma.vision`: `convolve2d`, `gaussian_blur`, `sobel_gradients`, `harris_corners`, `canny_edges`, `fast_corners`, `brief_descriptors`, `match_hamming`, `lucas_kanade`, `horn_schunck`, `ransac`.
+- `kalma.vision3d`: `PinholeCamera`, `estimate_homography_dlt`, `calibrate_camera_zhang`, `eight_point_fundamental`/`essential`, `triangulate_dlt`, `recover_pose`, `solve_pnp_se3`, `estimate_normals`, `icp_point_to_point`, `icp_point_to_plane`.
+- `kalma.robotics`: `DHLink`, `SerialManipulator` (fk, geometric jacobian, damped ls ik), `rnea`, `mass_matrix`, `coriolis_torques`, `gravity_torques`, `forward_dynamics`.
 - `kalma.linalg`: reference decompositions (one-sided jacobi `svd_jacobi`, `qr_householder`, `lu_partial_pivot`, `cholesky_ref`, `expm_pade`, `eckart_young_approx`, `pca_svd`).
 - `kalma.calculus`: `central_diff`, `jacobian`, `hessian`, `simpson`, `gauss_legendre`, `rk4_step`/`rk4_solve`, adaptive `rk45_solve`.
 - `kalma.prob`: `MultivariateGaussian`, `unscented_transform`.
-- `kalma.embedded`: `QuadXMixer`, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, vibration fft.
-- `cpp/include/kalma`: header-only no-malloc c++20 core (`mat.hpp`, `so3.hpp`, `se3.hpp`, `pid.hpp`, `lee_se3.hpp`).
+- `kalma.embedded`: `QuadXMixer`, `HexXMixer`, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, px4 ulog binary writer/parser, vibration fft.
+- `cpp/include/kalma`: header-only no-malloc c++20 core (`mat.hpp`, `quaternion.hpp`, `so3.hpp`, `se3.hpp`, `rk4.hpp`, `pid.hpp`, `mixer.hpp`, `lee_se3.hpp`, `eskf.hpp`).
 
 ## test
 
