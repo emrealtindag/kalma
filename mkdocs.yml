@@ -1,0 +1,29 @@
+site_name: kalma
+site_description: spatial geometry, state estimation, slam, planning, control, and flight dynamics
+repo_url: https://github.com/emrealtindag/kalma
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+
+markdown_extensions:
+  - tables
+  - fenced_code
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - overview: index.md
+  - lie groups and frames: lie_and_frames.md
+  - estimation and slam: estimation_and_slam.md
+  - planning, control, and flight: planning_control_flight.md
+  - vision and robotics: vision_and_robotics.md
+  - embedded and c++20: embedded_and_cpp20.md
+  - quantitative studies: studies.md
