@@ -2,7 +2,9 @@
 
 spatial geometry, state estimation, slam, planning, control, and flight dynamics in python and header-only c++20.
 
-current status: `v1.3.0` | [documentation](./docs/index.md) | [roadmap](./ROADMAP.md) | [studies](./docs/studies.md)
+current status: `v1.4.0` | [documentation](./docs/index.md) | [roadmap](./ROADMAP.md) | [studies](./docs/studies.md)
+
+![operation aegis multi-domain mission](./assets/operation_aegis_mission.gif)
 
 ![gazebo harmonic sitl](./assets/gazebo_harmonic_sitl.gif)
 
@@ -89,8 +91,17 @@ see [embedded and c++20 docs](./docs/embedded_and_cpp20.md) and [studies/benchma
 - `kalma.calculus`: `central_diff`, `jacobian`, `hessian`, `simpson`, `gauss_legendre`, `rk4_step`/`rk4_solve`, adaptive `rk45_solve`.
 - `kalma.prob`: `MultivariateGaussian`, `unscented_transform`.
 - `kalma.embedded`: `QuadXMixer`, `HexXMixer`, pwm/dshot protocol, mavlink v2 framing + x.25 crc-16, px4 ulog binary writer/parser, vibration fft.
-- `kalma.sim`: gazebo harmonic (sdformat 1.9) and urdf exporters, live `gz sim` sitl bridge (`run_gazebo_sitl`), px4 `.ulg` / qgroundcontrol mavlink v2 `.tlog` / `.ply` / `.obj` exporters, pure-python 3d chase + onboard pinhole fpv hud renderer, offline interactive html5 3d flight replay.
-- `cpp/include/kalma`: header-only no-malloc c++20 core (`mat.hpp`, `quaternion.hpp`, `so3.hpp`, `se3.hpp`, `rk4.hpp`, `pid.hpp`, `mixer.hpp`, `lee_se3.hpp`, `eskf.hpp`).
+- `kalma.sim`: gazebo harmonic (sdformat 1.9) single-vehicle and 4-vehicle multi-domain theater exporters, c++20 `ctypes` hardware-in-the-loop fcu bridge (`CppQuadFCU`, `CppFixedWingSession`), live `gz sim` sitl bridge (`run_gazebo_sitl`, `launch_gazebo_world`), px4 `.ulg` / qgroundcontrol mavlink v2 `.tlog` / `.ply` / `.obj` exporters, pure-python 3d chase + onboard pinhole fpv hud renderer, offline interactive html5 3d flight replay.
+- `cpp/include/kalma`: header-only no-malloc c++20 core (`mat.hpp`, `quaternion.hpp`, `so3.hpp`, `se3.hpp`, `rk4.hpp`, `pid.hpp`, `mixer.hpp`, `lee_se3.hpp`, `eskf.hpp`, `fixed_wing.hpp`, `rover.hpp`) plus c-abi shared fcu (`cpp/src/kalma_fcu_cabi.cpp`).
+
+## flagship multi-domain stress suite (operation aegis)
+
+`examples/operation_aegis_multidomain.py` coordinates 4 autonomous systems simultaneously in c++20 (`-O3` shared fcu, `double` + stm32 `float` shadow) and python: a 6-dof fixed-wing recon aircraft (tecs/orbit autopilot, dryden gusts, cauchy bundle adjustment, mavlink v2 crc datalink), an ackermann ground rover (2d lidar occupancy grid, jps/a*, b-spline, ukf uwb fusion, stanley + mpc + cbf), an agile strike quadrotor (178 deg inverted drop recovery, octree informed-rrt*, minimum-snap, gps-denied pnp + right-iekf + 15-dof inertial factor graph, 86 hz vibration fft motor fault adaptation, lqg/mpc landing onto the moving rover), and a 6-dof mobile manipulator (point-to-plane icp + rnea computed-torque dynamics).
+
+```bash
+python examples/operation_aegis_multidomain.py --out-dir ./aegis_export --save-gif ./aegis_export/aegis.gif
+python examples/operation_aegis_multidomain.py --out-dir ./aegis_export --open-gazebo
+```
 
 ## test and regenerate assets
 
