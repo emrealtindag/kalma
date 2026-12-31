@@ -5,11 +5,13 @@
 #include <string>
 
 #include "kalma/eskf.hpp"
+#include "kalma/fixed_wing.hpp"
 #include "kalma/lee_se3.hpp"
 #include "kalma/mixer.hpp"
 #include "kalma/pid.hpp"
 #include "kalma/quaternion.hpp"
 #include "kalma/rk4.hpp"
+#include "kalma/rover.hpp"
 #include "kalma/se3.hpp"
 #include "kalma/so3.hpp"
 
@@ -87,6 +89,44 @@ void run_tests(T tol) {
                          static_cast<T>(0.01) * Mat<T, 3, 3>::identity());
     assert(std::isfinite(eskf.state.p[0]));
     assert(eskf.state.cov(0, 0) > T{0});
+
+    // 6-dof fixed-wing aerodynamics + tecs/orbit autopilot stability check
+    FixedWing6DoF<T> fw;
+    FixedWingState<T> fws{};
+    fws.p = Vec<T, 3>{{static_cast<T>(30.0), T{0}, static_cast<T>(25.0)}};
+    fws.v = Vec<T, 3>{{T{0}, static_cast<T>(15.0), T{0}}};
+    fws.rot = SO3<T>::exp(Vec<T, 3>{{T{0}, T{0}, static_cast<T>(1.5707963)}});
+    FixedWingAutopilot<T> fw_ap;
+    for (int k = 0; k < 50; ++k) {
+        const auto u_fw = fw_ap.compute_loiter(
+            fws,
+            Vec<T, 2>{{T{0}, T{0}}},
+            static_cast<T>(30.0),
+            static_cast<T>(25.0),
+            static_cast<T>(15.0),
+            static_cast<T>(0.01)
+        );
+        fws = fw.step(fws, u_fw, static_cast<T>(0.01));
+    }
+    assert(std::isfinite(fws.p[0]) && fws.p[2] > static_cast<T>(22.0));
+
+    // ackermann rover + stanley steering + dshot16 crc roundtrip
+    AckermannRover<T> rover;
+    StanleyAutopilot<T> r_ap;
+    RoverState<T> rs{T{0}, static_cast<T>(0.4), T{0}, static_cast<T>(2.0)};
+    for (int k = 0; k < 40; ++k) {
+        const T delta = r_ap.compute_steering(rs, Vec<T, 2>{{T{0}, T{0}}}, Vec<T, 2>{{static_cast<T>(20.0), T{0}}});
+        const T acc = r_ap.compute_accel(rs.v, static_cast<T>(2.5), static_cast<T>(0.02));
+        rs = rover.step(rs, acc, delta, static_cast<T>(0.02));
+    }
+    assert(std::abs(rs.y) < static_cast<T>(0.35));
+
+    const std::uint16_t dframe = dshot_encode_u16(1234u, true);
+    std::uint16_t thr_dec = 0u;
+    bool tel_dec = false;
+    assert(dshot_decode_u16(dframe, thr_dec, tel_dec));
+    assert(thr_dec == 1234u && tel_dec);
+    assert(!dshot_decode_u16(static_cast<std::uint16_t>(dframe ^ 0x01u), thr_dec, tel_dec));
 }
 
 template <typename T>
