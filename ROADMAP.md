@@ -73,3 +73,10 @@
 - `kalma.sim.gazebo_bridge`: live closed-loop gazebo harmonic (`gz sim 8.15`) sitl bridge over `gz.transport13` with verified motor yaw signs, body-to-world velocity transforms, imu-driven eskf updates, and dual chase/fpv camera capture (`assets/gazebo_harmonic_sitl.gif`).
 - `kalma.sim.telemetry_io`: px4 `.ulg` (ned/frd), qgroundcontrol mavlink v2 `.tlog` (official `crc_extra` roundtrip), `.ply` point cloud, and `.obj` gate/frustum/trajectory exporters.
 - `kalma.sim.renderer`: pure-python 3d perspective chase + onboard `PinholeCamera` fpv hud renderer (`fast_corners`, horizon pitch ladder, speed/alt tapes, motor bars; `assets/fpv_hud_sim.gif`) and zero-cdn offline interactive html5 3d flight replay.
+
+## v1.4 - multi-domain c++20 fcu bridge and operation aegis flagship theater (done)
+
+- `cpp/include/kalma/fixed_wing.hpp` and `rover.hpp`: no-malloc c++20 6-dof fixed-wing aerodynamics + tecs/vector-field orbit autopilot, ackermann bicycle dynamics + stanley steering, and dshot16 crc encoder/decoder.
+- `cpp/src/kalma_fcu_cabi.cpp` and `kalma.sim.cpp_fcu`: auto-compiled `-O3` c++20 c-abi shared fcu driven from python via `ctypes` in both `double` and 32-bit `float` (stm32) precision.
+- `kalma.sim.theater_sdf`: 4-vehicle multi-domain gazebo harmonic (`sdf 1.9`) theater exporter (`recon_fixed_wing`, `strike_quadrotor`, `ground_rover`, `extraction_manipulator`) and cross-platform/wsl2 `launch_gazebo_world`.
+- `examples/operation_aegis_multidomain.py`: full 4-domain cooperative mission stress test + 4-viewport tactical command center render (`assets/operation_aegis_mission.gif`).
