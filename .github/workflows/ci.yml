@@ -27,6 +27,7 @@ jobs:
       - run: python examples/pose_graph_3d_slam.py
       - run: python examples/autonomous_eskf_flight.py
       - run: python examples/gazebo_px4_export_and_fpv.py
+      - run: python examples/operation_aegis_multidomain.py
 
   test-cpp:
     runs-on: ubuntu-latest
