@@ -8,6 +8,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(kalma INTERFACE)
 target_include_directories(kalma INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
+add_library(kalma_fcu SHARED src/kalma_fcu_cabi.cpp)
+target_link_libraries(kalma_fcu PRIVATE kalma)
+target_compile_options(kalma_fcu PRIVATE -O3 -Wall -Wextra -Werror)
+
 enable_testing()
 add_executable(test_kalma_cpp tests/test_kalma_cpp.cpp)
 target_link_libraries(test_kalma_cpp PRIVATE kalma)
