@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalma"
-version = "1.3.0"
+version = "1.4.0"
 description = "spatial geometry, state estimation, slam, planning, control, and flight dynamics"
 readme = "README.md"
 license = { file = "LICENSE" }
