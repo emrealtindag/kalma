@@ -54,3 +54,17 @@ gz sim ./export/kalma_arena.sdf
 | `export_scene_obj` | wavefront obj (`.obj`) | blender, meshlab |
 
 see [examples/gazebo_px4_export_and_fpv.py](../examples/gazebo_px4_export_and_fpv.py) for an end-to-end export script.
+
+---
+
+## flagship multi-domain suite (`operation aegis`)
+
+`examples/operation_aegis_multidomain.py` stresses all subpackages together with the `-O3` c++20 shared flight-control unit (`cpp/src/kalma_fcu_cabi.cpp` via `kalma.sim.cpp_fcu`):
+
+1. **fixed-wing recon uav (`CppFixedWingSession`)**: 6-dof beard & mclain aerodynamics, tecs total-energy + vector-field orbit autopilot, 15-state eskf in 3d dryden turbulence, nadir `PinholeCamera`, `CauchyLoss` `BundleAdjustment` rejecting gross pixel outliers, and `encode_mavlink_v2` / `decode_mavlink_v2` x.25 crc target uplink.
+2. **ackermann ground rover**: 2d lidar log-odds `OccupancyGrid2D`, `jps` & `astar`, cubic `BSplineTrajectory`, 5-state `UKF` fusing wheel speed and nonlinear uwb range-bearing beacons, `StanleyController`, box-constrained `LinearMPC`, and `cbf_filter` hazard avoidance.
+3. **agile strike/rescue quadrotor (`CppQuadFCU` in `double` + stm32 `float` shadow)**: `BehaviorTree` + `StateMachine`, 178 deg inverted drop recovery, 3d `Octree` `informed_rrt_star` + `MinimumSnap` + 3d `cbf_filter`, complete gps canyon blackout navigated via `solve_pnp_se3` + `RightIEKF` + `IMUPreintegrator` + 15-dof `InertialFactorGraph` & `PoseGraph3D`, mid-air 22% rotor fault + `86 hz` `vibration_fft` detection, and `LQGController` + `LinearMPC` landing onto the moving rover deck.
+4. **6-dof mobile manipulator**: `estimate_normals` + `icp_point_to_plane` crate alignment, damped least-squares `SE(3)` `inverse_kinematics`, and full lagrangian `forward_dynamics` under `rnea` computed-torque control.
+
+![operation aegis multi-domain mission](../assets/operation_aegis_mission.gif)
+
